@@ -38,3 +38,7 @@ Default UHD 30fps request, correction ON, AUTO ON. GPU samples 32x18 raw frames 
 
 ## v2.4.3 video stabilization
 CameraX device video stabilization (EIS request) defaults ON, persisted per activity; a visible toggle rebinds only when not recording. For each supported resolution, attempt stabilization first and then retry without it on synchronous bind failure, before lowering resolution. Retains UHD/30fps request and Media3 effect. UI and recording diagnostics distinguish a stabilization request from confirmed physical performance. No custom gyro fusion, horizon lock, or forced OIS/EIS combination. Device and low-light testing pending; stabilization may narrow field of view.
+
+
+## v2.4.4 – 30fps priority
+Both preview and recorder request 30–30 fps. Adaptive GPU budget steps down on sustained measured processing throughput below 28.5 fps and aggressively below 25 fps, and recovers after ten good one-second windows at >=29.5 fps. Highest budget skips spatial and temporal filtering, retains basic tone and color correction and samples less often. Existing thermal stop, EIS and resolution fallback preserved. MP4 diagnostic adds fraction of adjacent timestamps within 30–37ms. These are requests and measured processing/timestamp proxies, not guaranteed sensor or recorded 30fps; actual device validation required.

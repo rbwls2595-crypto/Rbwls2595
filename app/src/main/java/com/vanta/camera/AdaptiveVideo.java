@@ -25,11 +25,12 @@ final class AdaptiveVideo {
   return new Values(mix(old.bright,target.bright,t),mix(old.noise,target.noise,t),mix(old.highlight,target.highlight,t),mix(old.detail,target.detail,t),mix(old.warm,target.warm,t),mix(old.saturation,target.saturation,t),mix(old.motion,target.motion,Math.min(1,t*2)),target.scene);
  }
  static int budget(int current,float fps,int thermal,int goodWindows){
-  if(thermal>=3)return 2;
-  if(thermal>=2)return Math.max(current,1);
-  if(fps>0&&fps<22)return 2;
-  if(fps>0&&fps<27.5f)return Math.max(current,1);
-  if(fps>=29&&goodWindows>=5)return Math.max(0,current-1);
+  if(thermal>=3)return 3;
+  int floor=thermal>=2?1:0;
+  if(fps>0&&fps<25)return Math.max(2,Math.min(3,current+1));
+  if(fps>0&&fps<28.5f)return Math.min(3,Math.max(floor,current+1));
+  if(fps>=29.5f&&goodWindows>=10)return Math.max(floor,current-1);
+  if(current<floor)return floor;
   return current;
  }
 }
