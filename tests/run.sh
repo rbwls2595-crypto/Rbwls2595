@@ -7,3 +7,6 @@ java -cp "$TMP" GeometryTest
 
 javac -d "$TMP" app/src/main/java/com/vanta/camera/ProGuide.java tests/ProGuideTest.java
 java -cp "$TMP" ProGuideTest
+
+javac -d "$TMP" app/src/main/java/com/vanta/camera/Composition.java tests/CompositionTest.java
+java -cp "$TMP" CompositionTest

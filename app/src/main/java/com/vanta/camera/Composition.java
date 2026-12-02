@@ -1,0 +1,30 @@
+package com.vanta.camera;
+/** Geometry-only composition guidance. Horizon is an image edge candidate, not semantic recognition. */
+public final class Composition {
+ public static final class Car {public final boolean good;public final String message;Car(boolean g,String m){good=g;message=m;}}
+ public static Car car(float l,float t,float r,float b){
+  float x=(l+r)/2,y=(t+b)/2,w=r-l;
+  if(l<.035||r>.965||t<.035||b>.965||w>.88)return new Car(false,"조금 뒤로 이동 · 차량 잘림 방지");
+  if(w<.48)return new Car(false,"차량에 가까이 이동하거나 배율 높이기");
+  if(x<.42)return new Car(false,"카메라를 왼쪽으로 이동");
+  if(x>.58)return new Car(false,"카메라를 오른쪽으로 이동");
+  if(y<.46)return new Car(false,"카메라를 위쪽으로 조준");
+  if(y>.66)return new Car(false,"카메라를 아래쪽으로 조준");
+  return new Car(true,"차량 배치 양호 · 실제 각도는 AR에서 확인");
+ }
+ public static final class Horizon {public final float y,target;Horizon(float y){this.y=y;target=y<.5f?1f/3:2f/3;}}
+ public static Horizon horizon(float[][] grid){
+  int h=grid.length;if(h<12)return null;int w=grid[0].length;if(w<12)return null;
+  float best=0,second=0;int row=-1;float[] scores=new float[h];
+  for(int y=h/5;y<h*4/5;y++){int pos=0,neg=0;float sum=0;
+   for(int x=2;x<w-2;x++){float d=(grid[y+1][x]+grid[y][x]-grid[y-1][x]-grid[y-2][x])*.5f;if(d>.095f)pos++;if(d<-.095f)neg++;sum+=Math.min(Math.abs(d),.5f);}
+   float consistency=Math.max(pos,neg)/(float)(w-4);if(consistency<.65f)continue;
+   float score=consistency*sum/(w-4);scores[y]=score;if(score>best){best=score;row=y;}
+  }
+  if(row<0||best<.085f)return null;
+  for(int y=0;y<h;y++)if(Math.abs(y-row)>3)second=Math.max(second,scores[y]);
+  if(second>best*.78f)return null;
+  return new Horizon(row/(float)h);
+ }
+ public static String horizonMessage(Horizon h){float diff=h.y-h.target;if(Math.abs(diff)<=.045f)return "수평 경계 후보 · 삼분할 위치 양호";return diff>0?"카메라를 아래로 조준 · 경계선을 위로":"카메라를 위로 조준 · 경계선을 아래로";}
+}
