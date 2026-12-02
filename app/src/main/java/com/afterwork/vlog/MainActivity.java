@@ -86,6 +86,30 @@ public class MainActivity extends Activity {
             if(out==null||data==null||data.length()>300000)return false;
             try{byte[] chunk=Base64.decode(data,Base64.DEFAULT);out.write(chunk);bytes+=chunk.length;return true;}catch(Exception e){abortSave();return false;}
         }
+        @JavascriptInterface public synchronized String finishVerifiedSave(int expectedWidth,int expectedHeight){
+            org.json.JSONObject result=new org.json.JSONObject();
+            android.media.MediaMetadataRetriever meta=new android.media.MediaMetadataRetriever();
+            try{
+                if(out==null||pending==null||bytes==0)throw new IllegalStateException("빈 영상 파일");
+                out.close();out=null;
+                meta.setDataSource(MainActivity.this,pending);
+                int w=Integer.parseInt(meta.extractMetadata(android.media.MediaMetadataRetriever.METADATA_KEY_VIDEO_WIDTH));
+                int h=Integer.parseInt(meta.extractMetadata(android.media.MediaMetadataRetriever.METADATA_KEY_VIDEO_HEIGHT));
+                if(w!=expectedWidth||h!=expectedHeight)throw new IllegalStateException("실제 인코딩 해상도 "+w+"x"+h+"가 요청과 다릅니다. 낮은 해상도로 다시 시도하세요.");
+                double fps=0;
+                try{
+                    long frames=Long.parseLong(meta.extractMetadata(android.media.MediaMetadataRetriever.METADATA_KEY_VIDEO_FRAME_COUNT));
+                    long millis=Long.parseLong(meta.extractMetadata(android.media.MediaMetadataRetriever.METADATA_KEY_DURATION));
+                    if(frames>0&&millis>0)fps=frames*1000.0/millis;
+                }catch(Exception ignored){}
+                ContentValues v=new ContentValues();v.put(MediaStore.Video.Media.IS_PENDING,0);
+                if(getContentResolver().update(pending,v,null,null)!=1)throw new IllegalStateException("갤러리 공개 실패");
+                pending=null;bytes=0;
+                result.put("ok",true);result.put("width",w);result.put("height",h);result.put("fps",fps);
+            }catch(Exception e){abortSave();try{result.put("ok",false);result.put("error",e.getMessage()==null?"영상 검증 실패":e.getMessage());}catch(Exception ignored){}}
+            finally{try{meta.release();}catch(Exception ignored){}}
+            return result.toString();
+        }
         @JavascriptInterface public synchronized boolean finishSave(){
             if(out==null||pending==null||bytes==0){abortSave();return false;}
             try{out.close();out=null;ContentValues v=new ContentValues();v.put(MediaStore.Video.Media.IS_PENDING,0);if(getContentResolver().update(pending,v,null,null)!=1){abortSave();return false;}pending=null;bytes=0;return true;}catch(Exception e){abortSave();return false;}
