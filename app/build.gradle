@@ -2,7 +2,7 @@ plugins { id 'com.android.application' }
 android {
  namespace 'com.vanta.camera'
  compileSdk 35
- defaultConfig { applicationId 'com.vanta.camera'; minSdk 29; targetSdk 35; versionCode 21; versionName '2.4.6'; ndk { abiFilters 'arm64-v8a' } }
+ defaultConfig { applicationId 'com.vanta.camera'; minSdk 29; targetSdk 35; versionCode 22; versionName '2.5'; ndk { abiFilters 'arm64-v8a' } }
  compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
  packaging { jniLibs { pickFirsts += ['**/libc++_shared.so'] } }
  androidResources { noCompress 'tflite', 'onnx' }

@@ -13,7 +13,7 @@ import androidx.media3.effect.GlEffect;
 @androidx.media3.common.util.UnstableApi
 final class NightVideoEffect implements GlEffect {
  volatile boolean enabled=true;
- volatile float bright=.35f, noise=.16f, highlights=.65f, detail=.30f;
+ volatile float bright=.20f, noise=.12f, highlights=.65f, detail=.25f;
  volatile float thermalScale=1f;
  volatile boolean temporal=false, auto=true;
  volatile int budget=1, thermalStatus=0;
