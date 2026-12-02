@@ -132,11 +132,11 @@ public class MainActivity extends ComponentActivity implements SensorEventListen
   final int w=48,h=48;float[][] samples=new float[h][w];for(int y=0;y<h;y++)for(int x=0;x<w;x++){int c=b.getPixel(Math.min(b.getWidth()-1,(int)((x+.5f)*b.getWidth()/w)),Math.min(b.getHeight()-1,(int)((y+.5f)*b.getHeight()/h)));samples[y][x]=(.2126f*Color.red(c)+.7152f*Color.green(c)+.0722f*Color.blue(c))/255f;}
   return Composition.horizon(samples);
  }
- void renderAnalysis(RectF box,float l,float highlights,int w,int h,Composition.Horizon horizon){if(closing||returningFromAR)return;lastLight=l;lastHighlights=highlights;measuredLight=true;updatePro();if(mode>=4){overlay.detected=null;overlay.imageW=w;overlay.imageH=h;overlay.invalidate();boolean level=Float.isFinite(roll)&&Math.abs(roll)<=2;String levelText=!Float.isFinite(roll)?"수평계 대기":String.format(Locale.KOREA,"기울기 %.1f° · %s",Math.abs(roll),level?"수평 양호":"카메라 수평 조정");overlay.horizon=horizon;overlay.message=horizon==null?"삼분할선에 지평선 또는 주요 피사체를 배치":Composition.horizonMessage(horizon);if(!level&&Float.isFinite(roll))overlay.message="카메라 수평을 맞춰 주세요";overlay.lens=mode==5||l<.22?"1×":"0.6× / 1×";overlay.good=level&&horizon!=null&&Math.abs(horizon.y-horizon.target)<=.045;overlay.invalidate();status.setText(levelText);lensTip.setText(mode==5||l<.22?"추천 1× · 저조도 메인 렌즈":"추천 0.6× / 1× · 넓은 풍경, 3× · 원경 압축");exposure.setText(mode==5?"야경 · 밝은 간판과 가로등의 노출 주의":highlights>.10?"밝은 영역 많음 · 하이라이트 확인":"삼분할선에 지평선 또는 주요 피사체 배치");say(!Float.isFinite(roll)?"삼분할 구도를 확인하세요":level?"수평 구도가 좋습니다":"카메라 수평을 맞춰 주세요",false);return;}overlay.detected=box;overlay.imageW=w;overlay.imageH=h;overlay.invalidate();String msg;float recommendation=1;ZoomState zs=camera==null?null:camera.getCameraInfo().getZoomState().getValue();float z=zs==null?1:zs.getZoomRatio();if(box==null){msg=mode==2?"휠을 중앙에 맞춰 주세요":"차량 전체를 화면에 넣어 주세요";recommendation=mode==2?3:1;}else{float fill=box.width();if(mode==2){msg="차량 감지 · 휠 위치는 직접 맞춰 주세요";recommendation=3;}else if(box.left<.035||box.right>.965||box.top<.035||box.bottom>.965){msg="차량이 잘립니다. 조금 뒤로 이동하세요";recommendation=fill>.85?.6f:1;}else if(box.centerX()<.39){msg="카메라를 왼쪽으로 조금 돌리세요";recommendation=z;}else if(box.centerX()>.61){msg="카메라를 오른쪽으로 조금 돌리세요";recommendation=z;}else if(fill<.48){msg="조금 가까이 이동하거나 배율을 높이세요";recommendation=z<1.5?3:5;}else{msg="차량 배치 양호 · 각도와 수평을 확인하세요";recommendation=z>=2.5?3:1;}}
+ void renderAnalysis(RectF box,float l,float highlights,int w,int h,Composition.Horizon horizon){if(closing||returningFromAR)return;lastLight=l;lastHighlights=highlights;measuredLight=true;updatePro();if(mode>=4){overlay.detected=null;overlay.imageW=w;overlay.imageH=h;overlay.invalidate();boolean level=Float.isFinite(roll)&&Math.abs(roll)<=2;String levelText=!Float.isFinite(roll)?"수평계 대기":String.format(Locale.KOREA,"기울기 %.1f° · %s",Math.abs(roll),level?"수평 양호":"카메라 수평 조정");overlay.horizon=horizon;overlay.message=horizon==null?"삼분할선에 지평선 또는 주요 피사체를 배치":Composition.horizonMessage(horizon);if(!level&&Float.isFinite(roll))overlay.message="카메라 수평을 맞춰 주세요";overlay.lens=mode==5||l<.22?"1×":"0.6× / 1×";overlay.good=level&&horizon!=null&&Math.abs(horizon.y-horizon.target)<=.045;overlay.invalidate();status.setText(levelText);lensTip.setText(mode==5||l<.22?"추천 1× · 저조도 메인 렌즈":"추천 0.6× / 1× · 넓은 풍경, 3× · 원경 압축");exposure.setText(mode==5?"야경 · 밝은 간판과 가로등의 노출 주의":highlights>.10?"밝은 영역 많음 · 하이라이트 확인":"삼분할선에 지평선 또는 주요 피사체 배치");say(!level&&Float.isFinite(roll)?"카메라 수평을 맞춰 주세요":horizon==null?"삼분할 구도를 확인하세요":Composition.aligned(Composition.horizonAim(horizon))?"십자선 정렬 완료":Composition.aimMessage(Composition.horizonAim(horizon)),false);return;}overlay.detected=box;overlay.imageW=w;overlay.imageH=h;overlay.invalidate();String msg;float recommendation=1;ZoomState zs=camera==null?null:camera.getCameraInfo().getZoomState().getValue();float z=zs==null?1:zs.getZoomRatio();if(box==null){msg=mode==2?"휠을 중앙에 맞춰 주세요":"차량 전체를 화면에 넣어 주세요";recommendation=mode==2?3:1;}else{float fill=box.width();if(mode==2){msg="차량 감지 · 휠 위치는 직접 맞춰 주세요";recommendation=3;}else if(box.left<.035||box.right>.965||box.top<.035||box.bottom>.965){msg="차량이 잘립니다. 조금 뒤로 이동하세요";recommendation=fill>.85?.6f:1;}else if(box.centerX()<.39){msg="카메라를 왼쪽으로 조금 돌리세요";recommendation=z;}else if(box.centerX()>.61){msg="카메라를 오른쪽으로 조금 돌리세요";recommendation=z;}else if(fill<.48){msg="조금 가까이 이동하거나 배율을 높이세요";recommendation=z<1.5?3:5;}else{msg="차량 배치 양호 · 각도와 수평을 확인하세요";recommendation=z>=2.5?3:1;}}
  if(l<.22&&mode!=2)recommendation=1; if(zs!=null&&(recommendation<zs.getMinZoomRatio()||recommendation>zs.getMaxZoomRatio()))recommendation=1;overlay.horizon=null;overlay.lens=String.format(Locale.US,"%.1f×",recommendation);overlay.good=false;
  if(mode==2){overlay.message="휠을 중앙 프레임에 맞추세요 · AR에서 자동 검출";}
  else if(box==null){overlay.message="차량을 추천 프레임 안에 넣어 주세요";}
- else {Composition.Car c=Composition.car(box.left,box.top,box.right,box.bottom);overlay.message=c.message;overlay.good=c.good;msg=c.message;}
+ else {Composition.Car c=Composition.car(box.left,box.top,box.right,box.bottom);overlay.message=c.message;overlay.good=c.good;float[] aim=Composition.carAim(box.left,box.top,box.right,box.bottom);msg=!Composition.aligned(aim)?Composition.aimMessage(aim):c.good?"십자선 정렬 완료":c.message;}
  overlay.invalidate();status.setText(msg);lensTip.setText(String.format(Locale.US,"추천 %.1f×  |  %s",recommendation,l<.22?"저조도: 1배 우선":"배율은 거리·프레임 기준"));exposure.setText(l<.14?"매우 어두움 · 삼각대 1/4~1초 / ISO 100~400":l<.32?"저조도 · 손촬영 1/30~1/60초 / ISO 400~1600": "밝기 양호 · 1/125초 이상 / ISO 50~200 권장");say(msg,false);}
  void say(String msg,boolean force){if(!speak||!ready||tts==null)return;long now=SystemClock.elapsedRealtime();if(!force&&(now-lastSpeech<4500||msg.equals(previousSpeech)))return;lastSpeech=now;previousSpeech=msg;tts.speak(msg,TextToSpeech.QUEUE_FLUSH,null,"vanta-"+now);}
  void takePhoto(){if(capture==null||busy||changingExposure)return;busy=true;shutter.setEnabled(false);updatePro();final int p=preset;File file=new File(getCacheDir(),"capture-"+System.currentTimeMillis()+".jpg");capture.takePicture(new ImageCapture.OutputFileOptions.Builder(file).build(),io,new ImageCapture.OnImageSavedCallback(){public void onImageSaved(ImageCapture.OutputFileResults output){String stamp=String.valueOf(System.currentTimeMillis());try{saveOriginal(file,"VANTA_"+stamp+"_original.jpg");if(p!=0)saveGrade(file,p,"VANTA_"+stamp+"_"+presets[p]+".jpg");finishPhoto(p==0?"원본 저장 완료":"원본 + 보정본 저장 완료");}catch(Exception e){finishPhoto("저장/보정 오류 · 갤러리 원본 확인");}finally{file.delete();}}public void onError(ImageCaptureException e){file.delete();finishPhoto("촬영 실패: "+e.getMessage());}});}
@@ -161,22 +161,45 @@ public class MainActivity extends ComponentActivity implements SensorEventListen
    float k=Math.min(dp(20),Math.min(r.width(),r.height())/4);for(int i=0;i<2;i++)for(int j=0;j<2;j++){float x=i==0?r.left:r.right,y=j==0?r.top:r.bottom;line(c,x,y,x+(i==0?k:-k),y,color,3,false);line(c,x,y,x,y+(j==0?k:-k),color,3,false);}
   }
   void arrow(Canvas c,float x,float y,float xx,float yy){float dx=xx-x,dy=yy-y,n=(float)Math.hypot(dx,dy);if(n<dp(10))return;float ux=dx/n,uy=dy/n,k=dp(9);line(c,x,y,xx,yy,gold,2.5f,false);line(c,xx,yy,xx-k*ux+k*.6f*uy,yy-k*uy-k*.6f*ux,gold,2.5f,false);line(c,xx,yy,xx-k*ux-k*.6f*uy,yy-k*uy+k*.6f*ux,gold,2.5f,false);}
+  void cross(Canvas c,float x,float y,int color,float r,boolean target){
+   p.setStyle(Paint.Style.STROKE);p.setColor(0xd9000000);p.setStrokeWidth(dp(5));c.drawCircle(x,y,r*.56f,p);
+   p.setColor(color);p.setStrokeWidth(dp(2));c.drawCircle(x,y,r*.56f,p);
+   float g=r*.3f;line(c,x-r,y,x-g,y,color,2.5f,false);line(c,x+g,y,x+r,y,color,2.5f,false);line(c,x,y-r,x,y-g,color,2.5f,false);line(c,x,y+g,x,y+r,color,2.5f,false);
+   p.setStyle(Paint.Style.FILL);p.setColor(color);c.drawCircle(x,y,dp(target?2.5f:1.5f),p);
+  }
   @Override protected void onDraw(Canvas c){super.onDraw(c);if(!guideVisible)return;
    float scale=Math.min(getWidth()/(float)Math.max(1,imageW),getHeight()/(float)Math.max(1,imageH));float w=imageW*scale,h=imageH*scale,x=(getWidth()-w)/2,y=(getHeight()-h)/2;if(w<dp(50)||h<dp(50))return;
    c.save();c.clipRect(x,y,x+w,y+h);
    for(int i=1;i<3;i++){line(c,x+w*i/3,y,x+w*i/3,y+h,0x65ffffff,1,false);line(c,x,y+h*i/3,x+w,y+h*i/3,0x65ffffff,1,false);}
-   boolean validGood=good;
+   float cx=x+w*.5f,cy=y+h*.5f;
+   float[] aim=null;
+   if(mode>=4&&horizon!=null)aim=Composition.horizonAim(horizon);
+   else if(mode<4&&mode!=2&&detected!=null)aim=Composition.carAim(detected.left,detected.top,detected.right,detected.bottom);
+   boolean aligned=aim!=null&&Composition.aligned(aim);
+   boolean validGood=aligned&&(mode>=4?Float.isFinite(roll)&&Math.abs(roll)<=2:good);
    if(mode>=4){float target=horizon==null?2f/3:horizon.target;float ty=y+h*target;line(c,x+w*.05f,ty,x+w*.95f,ty,gold,2,true);tag(c,"추천 지평선",x+w*.5f,Math.max(y+dp(35),ty-dp(29)),x+w*.03f,x+w*.97f,gold,11);
-    if(horizon!=null){float hy=y+h*horizon.y;line(c,x+w*.08f,hy,x+w*.92f,hy,validGood?mint:0xff70baff,2,false);if(Math.abs(horizon.y-target)>.045)arrow(c,x+w*.87f,hy,x+w*.87f,ty);}
+    if(horizon!=null){float hy=y+h*horizon.y;line(c,x+w*.08f,hy,x+w*.92f,hy,validGood?mint:0xff70baff,2,false);}
     if(Float.isFinite(roll)){c.save();c.rotate(roll,x+w*.5f,y+h*.5f);line(c,x+w*.32f,y+h*.5f,x+w*.68f,y+h*.5f,Math.abs(roll)<=2?mint:gold,2,false);c.restore();}
    }else{
     RectF target=mode==2?new RectF(x+w*.22f,y+h*.28f,x+w*.78f,y+h*.72f):new RectF(x+w*.08f,y+h*.28f,x+w*.92f,y+h*.84f);
     frame(c,target,validGood?mint:gold);tag(c,mode==2?"휠 추천 영역":"추천 차량 배치",target.centerX(),Math.max(y+dp(34),target.top-dp(28)),x+w*.03f,x+w*.97f,validGood?mint:gold,11);
     if(mode==2){line(c,target.centerX()-dp(12),target.centerY(),target.centerX()+dp(12),target.centerY(),gold,2,false);line(c,target.centerX(),target.centerY()-dp(12),target.centerX(),target.centerY()+dp(12),gold,2,false);}
-    if(detected!=null&&mode!=2){RectF r=new RectF(x+detected.left*w,y+detected.top*h,x+detected.right*w,y+detected.bottom*h);p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(dp(2));p.setColor(validGood?mint:0xff70baff);c.drawRoundRect(r,dp(5),dp(5),p);if(!validGood)arrow(c,r.centerX(),r.centerY(),target.centerX(),target.centerY());}
+    if(detected!=null&&mode!=2){RectF r=new RectF(x+detected.left*w,y+detected.top*h,x+detected.right*w,y+detected.bottom*h);p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(dp(2));p.setColor(validGood?mint:0xff70baff);c.drawRoundRect(r,dp(5),dp(5),p);}
    }
-   tag(c,(validGood?"구도 양호":"구도 GUIDE")+"  ·  "+modes[mode]+"  ·  "+lens,x+w/2,y+dp(5),x+w*.02f,x+w*.98f,validGood?mint:gold,12);
-   tag(c,message,x+w/2,Math.max(y+dp(36),y+h-dp(34)),x+w*.02f,x+w*.98f,validGood?mint:Color.WHITE,12);
+   if(aim!=null){
+    float ax=x+w*aim[0],ay=y+h*aim[1];
+    if(!aligned)arrow(c,cx,cy,ax,ay);
+    cross(c,ax,ay,validGood?mint:gold,dp(15),true);
+   }
+   cross(c,cx,cy,validGood?mint:Color.WHITE,dp(23),false);
+   String hint=message;
+   if(mode==2)hint="중앙 십자선에 휠 배치 · 자동 검출은 AR";
+   else if(aim==null)hint=mode>=4?"십자선 기준 · 삼분할 구도를 직접 맞추세요":"차량 전체가 보이도록 조준하세요";
+   else if(!aligned)hint=Composition.aimMessage(aim);
+   else if(validGood)hint="십자선 정렬 완료 · 구도 양호";
+   else if(mode>=4)hint="십자선 정렬 · 수평계 확인";
+   tag(c,(validGood?"구도 양호":"십자선 GUIDE")+"  ·  "+modes[mode]+"  ·  "+lens,x+w/2,y+dp(5),x+w*.02f,x+w*.98f,validGood?mint:gold,12);
+   tag(c,hint,x+w/2,Math.max(y+dp(36),y+h-dp(34)),x+w*.02f,x+w*.98f,validGood?mint:Color.WHITE,12);
    c.restore();
   }
  }

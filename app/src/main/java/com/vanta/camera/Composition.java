@@ -26,5 +26,13 @@ public final class Composition {
   if(second>best*.78f)return null;
   return new Horizon(row/(float)h);
  }
+ private static float limit(float v){return Math.max(.08f,Math.min(.92f,v));}
+ /** Moving camera aim point, expressed relative to fixed center. Desired car center is 50% x, 56% y. */
+ public static float[] carAim(float l,float t,float r,float b){return new float[]{limit((l+r)/2),limit(.5f+(t+b)/2-.56f)};}
+ public static float[] horizonAim(Horizon h){return new float[]{.5f,limit(.5f+h.y-h.target)};}
+ public static boolean aligned(float[] a){return Math.abs(a[0]-.5f)<=.04f&&Math.abs(a[1]-.5f)<=.045f;}
+ public static String aimMessage(float[] a){float dx=a[0]-.5f,dy=a[1]-.5f;if(aligned(a))return "십자선 정렬 완료";
+  if(Math.abs(dx)>=Math.abs(dy))return dx<0?"왼쪽으로 조준 · 두 십자선을 맞추세요":"오른쪽으로 조준 · 두 십자선을 맞추세요";
+  return dy<0?"위쪽으로 조준 · 두 십자선을 맞추세요":"아래쪽으로 조준 · 두 십자선을 맞추세요";}
  public static String horizonMessage(Horizon h){float diff=h.y-h.target;if(Math.abs(diff)<=.045f)return "수평 경계 후보 · 삼분할 위치 양호";return diff>0?"카메라를 아래로 조준 · 경계선을 위로":"카메라를 위로 조준 · 경계선을 아래로";}
 }
