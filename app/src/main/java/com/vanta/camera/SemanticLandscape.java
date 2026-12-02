@@ -17,8 +17,8 @@ final class SemanticLandscape implements AutoCloseable {
  final File model;
  String engine="CPU", provider="측정 전"; final Context context; int profRuns; boolean profiling; long runMs;
  static final class Result {
-  final Composition.Scene scene; final String summary;
-  Result(Composition.Scene s,String t){scene=s;summary=t;}
+  final Composition.Scene scene; final String summary, hint;
+  Result(Composition.Scene s,String t,String h){scene=s;summary=t;hint=h;}
  }
  SemanticLandscape(Context context)throws Exception{
   this.context=context; model=new File(context.getFilesDir(),"maskformer-coco-b82afeae.onnx");
@@ -164,7 +164,12 @@ final class SemanticLandscape implements AutoCloseable {
   if(count[4]>n*.08)status.append(ev.mirrored()?String.format(Locale.US,"\n반영 상관 %.2f · 축 %.0f%%",ev.reflection,ev.axis*100):"\n수면 반영 미확인");
   status.append("\n").append(provider).append(" · 모델 ").append(runMs).append("ms");
   if(scene==null)status.append("\n구도는 색상/경계 보조");
-  return new Result(scene,status.toString());
+  String hint="";
+  if(count[3]>n*.15&&ev.lines>=2){
+   if(ev.spread>=8)hint="건물 원근 수렴 · 카메라를 덜 위로 기울이세요";
+   else if(Math.abs(ev.angle)>2)hint=String.format(Locale.US,"건물 수직선 %+.1f° · 좌우 기울기 조정",ev.angle);
+  }
+  return new Result(scene,status.toString(),hint);
  }
  static float median(ArrayList<Float> a){Collections.sort(a);return a.get(a.size()/2);}
 }
