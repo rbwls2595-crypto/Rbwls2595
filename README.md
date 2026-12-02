@@ -34,3 +34,7 @@ Building-only gradient Hough voting estimates supported near-vertical lines and 
 
 ## v2.4 adaptive real-time video
 Default UHD 30fps request, correction ON, AUTO ON. GPU samples 32x18 raw frames about every 350ms (slower under load); brightness, shadows, highlights, color cast and inter-sample motion drive bounded controls with per-frame exponential smoothing. This is statistics-based adaptation, not neural scene recognition; labels describe lighting only. AUTO OFF restores v2.3 manual settings. Temporal strength is reduced by global motion plus existing per-pixel gate. FPS and thermal severity select processing budgets; budget 1 disables temporal history and budget 2 uses a cheaper spatial shader. Severe thermal stop and quality binding fallback preserved. Sampling errors fall back to manual settings. Actual 4K frame rate, GPU stalls, color quality and thermal behavior still require device tests.
+
+
+## v2.4.3 video stabilization
+CameraX device video stabilization (EIS request) defaults ON, persisted per activity; a visible toggle rebinds only when not recording. For each supported resolution, attempt stabilization first and then retry without it on synchronous bind failure, before lowering resolution. Retains UHD/30fps request and Media3 effect. UI and recording diagnostics distinguish a stabilization request from confirmed physical performance. No custom gyro fusion, horizon lock, or forced OIS/EIS combination. Device and low-light testing pending; stabilization may narrow field of view.
