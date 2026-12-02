@@ -28,7 +28,7 @@ public class MainActivity extends ComponentActivity {
  final int ink=0xffe5eaf0, muted=0xffa8b3c1, gold=0xffe7c48b, bg=0xff101318;
  final ExecutorService analysis=Executors.newSingleThreadExecutor(), io=Executors.newSingleThreadExecutor();
  PreviewView preview; Guide overlay; TextView status, advice, lensTip, exposure, zoomText, aiState; Button voice, shutter, evMinus, evPlus;
- Camera camera; ImageCapture capture; ProcessCameraProvider cameraProvider; boolean returningFromAR=false; ObjectDetector detector; TextToSpeech tts;
+ androidx.camera.core.Camera camera; ImageCapture capture; ProcessCameraProvider cameraProvider; boolean returningFromAR=false; ObjectDetector detector; TextToSpeech tts;
  volatile int mode=0, preset=1; volatile boolean speak=true, ready=false, busy=false, closing=false; long lastFrame, lastSpeech; String previousSpeech="";
  final String[] modes={"전면 45°","후면 45°","휠 강조","로우앵글"}, presets={"원본","내추럴","시네마 웜","쿨 메탈","야간"};
  final float[] zooms={.6f,1,3,5}; final Button[] zoomButtons=new Button[4]; final Button[] modeButtons=new Button[4];
