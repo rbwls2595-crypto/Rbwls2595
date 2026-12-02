@@ -3,6 +3,7 @@ package com.vanta.camera;
 import android.content.Context;
 import android.graphics.Bitmap;
 import ai.onnxruntime.*;
+import ai.onnxruntime.providers.NNAPIFlags;
 import java.io.*;
 import java.nio.*;
 import java.util.*;
@@ -14,13 +15,13 @@ final class SemanticLandscape implements AutoCloseable {
  final OrtEnvironment env=OrtEnvironment.getEnvironment();
  OrtSession session;
  final File model;
- String engine="CPU";
+ String engine="CPU", provider="측정 전"; final Context context; int profRuns; boolean profiling; long runMs;
  static final class Result {
   final Composition.Scene scene; final String summary;
   Result(Composition.Scene s,String t){scene=s;summary=t;}
  }
  SemanticLandscape(Context context)throws Exception{
-  model=new File(context.getFilesDir(),"maskformer-coco-b82afeae.onnx");
+  this.context=context; model=new File(context.getFilesDir(),"maskformer-coco-b82afeae.onnx");
   if(!model.exists()){
    File tmp=new File(model.getPath()+".part");
    try(InputStream in=context.getAssets().open("landscape.onnx");OutputStream out=new FileOutputStream(tmp)){
@@ -33,12 +34,22 @@ final class SemanticLandscape implements AutoCloseable {
  void open(boolean accelerated)throws OrtException{
   try(OrtSession.SessionOptions o=new OrtSession.SessionOptions()){
    o.setIntraOpNumThreads(4);
-   if(accelerated)o.addNnapi();
+   if(accelerated)o.addNnapi(java.util.EnumSet.of(NNAPIFlags.CPU_DISABLED));
+   o.enableProfiling(new File(context.getCacheDir(),"vanta-ort-"+System.nanoTime()).getAbsolutePath());
    session=env.createSession(model.getAbsolutePath(),o);
-   engine=accelerated?"NNAPI 요청":"CPU";
+   engine=accelerated?"NNAPI 요청":"CPU"; provider="측정 중"; profRuns=0; profiling=true;
   }
  }
- @Override public void close(){if(session!=null){try{session.close();}catch(Exception ignored){}session=null;}}
+ void finishProfile(){
+  if(!profiling||session==null)return;profiling=false;File f=null;
+  try{f=new File(session.endProfiling());if(f.length()>20_000_000)throw new IOException("profile too large");
+   org.json.JSONArray a=new org.json.JSONArray(new String(java.nio.file.Files.readAllBytes(f.toPath()),java.nio.charset.StandardCharsets.UTF_8));
+   int nn=0,cpu=0;for(int i=0;i<a.length();i++){org.json.JSONObject obj=a.optJSONObject(i);if(obj==null)continue;org.json.JSONObject args=obj.optJSONObject("args");if(args==null)continue;String p=args.optString("provider");if(p.equals("NnapiExecutionProvider"))nn++;else if(p.equals("CPUExecutionProvider"))cpu++;}
+   provider="NNAPI 노드 이벤트 "+nn+" / CPU "+cpu;
+   android.util.Log.i("VantaAI",provider);
+  }catch(Exception e){provider="실행 공급자 미확인";}finally{if(f!=null)f.delete();}
+ }
+ @Override public void close(){if(session!=null){finishProfile();try{session.close();}catch(Exception ignored){}session=null;}}
  Result infer(Bitmap image,float light,float highlights,float roll,boolean night)throws Exception{
   try{return run(image,light,highlights,roll,night);}
   catch(Exception e){if(!engine.equals("CPU")){close();open(false);return run(image,light,highlights,roll,night);}throw e;}
@@ -64,7 +75,10 @@ final class SemanticLandscape implements AutoCloseable {
      else throw new IOException("unexpected mask type "+info.type);
     }else throw new IOException("unexpected model input "+name);
    }
+   long t=android.os.SystemClock.elapsedRealtimeNanos();
    try(OrtSession.Result result=session.run(tensors)){
+    runMs=(android.os.SystemClock.elapsedRealtimeNanos()-t)/1000000;
+    if(profiling&&++profRuns>=5)finishProfile();
     float[][] cls=null;float[][][] masks=null;
     for(int i=0;i<result.size();i++){
      Object v=result.get(i).getValue();
@@ -72,7 +86,7 @@ final class SemanticLandscape implements AutoCloseable {
      else if(v instanceof float[][][][]){float[][][][] a=(float[][][][])v;if(a.length==1)masks=a[0];}
     }
     if(cls==null||masks==null||cls.length!=masks.length)throw new IOException("MaskFormer output shape");
-    return guide(fuse(cls,masks),light,highlights,roll,night);
+    return guide(fuse(cls,masks),light,highlights,roll,night,image);
    }
   }finally{for(OnnxTensor t:tensors.values())t.close();}
  }
@@ -104,7 +118,7 @@ final class SemanticLandscape implements AutoCloseable {
    case 85:case 112:case 117:case 130:case 157:return 5;
    case 137:return 6;default:return -1;}
  }
- Result guide(int[][] labels,float light,float hi,float roll,boolean night){
+ Result guide(int[][] labels,float light,float hi,float roll,boolean night,Bitmap image){
   int h=labels.length,w=labels[0].length,n=h*w;
   int[] count=new int[7];float[] xs=new float[7],ys=new float[7];
   ArrayList<Float> skyline=new ArrayList<>(),waterline=new ArrayList<>();
@@ -120,15 +134,20 @@ final class SemanticLandscape implements AutoCloseable {
    if(waterTop>h*.1&&waterTop<h*.85)waterline.add(waterTop/(float)h);
   }
   for(int i=0;i<7;i++)if(count[i]>0){xs[i]/=count[i];ys[i]/=count[i];}
+  int[][] groups=new int[h][w];for(int yy=0;yy<h;yy++)for(int xx=0;xx<w;xx++)groups[yy][xx]=group(labels[yy][xx]);
+  float scale=200f/Math.max(image.getWidth(),image.getHeight());int gw=Math.max(2,Math.round(image.getWidth()*scale)),gh=Math.max(2,Math.round(image.getHeight()*scale));
+  Bitmap geo=Bitmap.createScaledBitmap(image,gw,gh,true);int[] gray=new int[gw*gh];geo.getPixels(gray,0,gw,0,0,gw,gh);if(geo!=image)geo.recycle();
+  for(int i=0;i<gray.length;i++){int p=gray[i];gray[i]=((p>>16&255)*77+(p>>8&255)*150+(p&255)*29)>>8;}
+  SceneGeometry.Evidence ev=SceneGeometry.analyze(gray,gw,gh,groups);
   String[] names={"하늘","구름","산","건물","수면","식생","도로"};
   StringBuilder status=new StringBuilder("분할 · "+engine+"\n");
   for(int i=0;i<5;i++){if(i>0)status.append(" ");status.append(names[i]).append(Math.round(100f*count[i]/n)).append("%");}
   float lens=night||light<.22f?1f:.6f;
   Composition.Scene scene=null;
-  if(count[4]>n*.15&&waterline.size()>=w*.45){
-   float y=median(waterline);scene=new Composition.Scene(3,.5f,y,.5f,.5f,.8f,1f,light,hi,roll);
+  if(count[4]>n*.12&&ev.mirrored()){
+   float y=ev.axis;scene=new Composition.Scene(3,.5f,y,.5f,.5f,.8f,1f,light,hi,roll);
   }else if(count[3]>n*.20){
-   scene=new Composition.Scene(3,xs[3],ys[3],.5f,.5f,.8f,1f,light,hi,roll);
+   scene=new Composition.Scene(5,xs[3],ys[3],xs[3]<.5f?1f/3:2f/3,1f/3,.65f,1f,light,hi,roll);
   }else if(count[1]>n*.12&&count[0]+count[1]>n*.25){
    float x=xs[1],y=ys[1];scene=new Composition.Scene(5,x,y,x<.5f?1f/3:2f/3,1f/3,.8f,lens,light,hi,roll);
   }else if(skyline.size()>=w*.35){
@@ -141,6 +160,9 @@ final class SemanticLandscape implements AutoCloseable {
   }else if(count[5]>n*.15){
    float x=xs[5],y=ys[5];scene=new Composition.Scene(5,x,y,x<.5f?1f/3:2f/3,y<.5f?1f/3:2f/3,.7f,1f,light,hi,roll);
   }
+  if(count[3]>n*.08)status.append(ev.lines>=2?String.format(Locale.US,"\n건물 직선 %d · 기울기 %+.1f° · 편차 %.1f°",ev.lines,ev.angle,ev.spread):"\n건물 수직선 근거 부족");
+  if(count[4]>n*.08)status.append(ev.mirrored()?String.format(Locale.US,"\n반영 상관 %.2f · 축 %.0f%%",ev.reflection,ev.axis*100):"\n수면 반영 미확인");
+  status.append("\n").append(provider).append(" · 모델 ").append(runMs).append("ms");
   if(scene==null)status.append("\n구도는 색상/경계 보조");
   return new Result(scene,status.toString());
  }
