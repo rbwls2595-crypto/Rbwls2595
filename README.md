@@ -24,3 +24,9 @@ Pretrained MaskFormer ResNet-50 COCO-Stuff (171 labels) from https://huggingface
 
 ## v2.0 – Precision and diagnostics
 Building-only gradient Hough voting estimates supported near-vertical lines and angular spread. Water reflection requires a consistent semantic shoreline and mirrored horizontal-gradient correlation with texture and coverage checks. Scores are heuristic evidence, not real-world accuracy. The semantic model and its 320px input are unchanged. ONNX profiling records provider node events for five runs; NNAPI CPU device disabled, ORT CPU graph fallback still possible; NNAPI event does not identify a specific GPU/NPU. Rolling 60-sample analysis P50/P95 and model latency, thermal status, adaptive duty cycle and severe-thermal semantic pause; logcat tag VantaAI. Model errors retry after 30 seconds. Device testing: shoot annotated scenes (building, lake, no-reflection, low light), compare segmentation per-class IoU and geometry errors, log 15 minutes of latency and thermal status, check NNAPI/CPU provider counts. No device validation claimed.
+
+
+## v2.3 experimental temporal night video
+- Motion-gated two-frame GPU temporal filter with half-resolution raw history. Disabled at moderate thermal status or on history error. No neural video denoising or optical flow.
+- Tap video status for MP4 diagnostics: encoded dimensions, timestamp-derived mean FPS and 30fps ratio, long intervals, peak Android thermal severity, GPU renderer. GL submission time is CPU-side, not GPU execution time.
+- Galaxy S26 Ultra verification required: 1/10/30-minute clips with correction on/off; stationary and moving cars, headlights, reflections; compare frame timing, noise, ghosting and thermal status.
