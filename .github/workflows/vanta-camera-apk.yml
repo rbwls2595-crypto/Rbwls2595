@@ -1,4 +1,4 @@
-name: VANTA Camera v2.4.5 APK
+name: VANTA Camera v2.4.6 APK
 on:
   push:
     branches: [vanta-camera-v2.4-adaptive]
@@ -38,12 +38,12 @@ jobs:
       - run: python tests/check_landscape_model.py
       - run: |
           mkdir -p dist
-          cp app/build/outputs/apk/debug/app-debug.apk dist/VANTA-Frame-Camera-v2.4.5.apk
-          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose dist/VANTA-Frame-Camera-v2.4.5.apk
+          cp app/build/outputs/apk/debug/app-debug.apk dist/VANTA-Frame-Camera-v2.4.6.apk
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose dist/VANTA-Frame-Camera-v2.4.6.apk
           cd dist && sha256sum *.apk > SHA256SUMS.txt
       - uses: actions/upload-artifact@v4
         with:
-          name: VANTA-Frame-Camera-v2.4.5
+          name: VANTA-Frame-Camera-v2.4.6
           path: dist/
           if-no-files-found: error
           retention-days: 14

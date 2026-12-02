@@ -46,3 +46,7 @@ Both preview and recorder request 30–30 fps. Adaptive GPU budget steps down on
 
 ## v2.4.5 – long recording / clear night
 30–30 fps requests remain for preview and video; actual capture cadence is not guaranteed. Start with GPU budget 1, reduce load below 29fps, restore only after 20 stable windows. Lower shadow lift, NR, temporal blending (default OFF); restrained luminance contrast, preserve color. Dim recording window to <=35% of brightness scale, restore after recording. Moderate thermal status uses cheaper processing; severe status pauses effects (GPU pass-through) and warns, with a 60s maximum consecutive severe interval; critical or higher stops and finalizes recording immediately. No OS thermal limit bypass; device may stop earlier. No user sample video provided, so tuning is code-based and needs real device A/B test.
+
+
+## v2.4.6 – night road highlight protection
+Based on a user-provided 35.9s night driving sample (3840x2160, ~29.94 fps, visible highlight bloom/clipping and soft detail; capture app version and glass/optics not verified). Add configurable camera exposure compensation, default −0.33 EV, rounded to the device's reported EV step and clamped to supported range; UI shows actual applied index-derived value, not measured image exposure. Settings persisted and changeable only before recording. Does not recover already-clipped highlights, fix windshield glare or guarantee focus. Retain v2.4.5 tone, GPU load/thermal management, EIS and 30fps requests. Real-device A/B test required.
