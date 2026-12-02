@@ -1,4 +1,4 @@
-# VANTA FRAME Camera AI v1.7
+# VANTA FRAME Camera AI v1.8
 Android camera with CameraX and MediaPipe vehicle detection, composition guidance, and ARCore geometry mode. Wheel candidates are detected by classical OpenCV ellipse analysis, not a trained wheel-specific model. Front/rear designation needs user input. Camera height is estimated relative to a manually selected tracked ground plane. Real-device validation is pending. APK builds using GitHub Actions on this branch.
 
 Landscape and night modes bypass vehicle detection, with a device gravity-based level and thirds grid. PRO profiles provide scene-luminance based initial ISO, shutter, WB and focus recommendations; ISO/shutter requests use Camera2 interop only when manual sensor capability is available, clamped to reported ranges. WB/focus are guidance only; actual exposure must be checked in photo EXIF. Landscape layout is supported. Debug signing may differ between CI builds; reinstall may be required. Real-device testing remains pending.
@@ -14,3 +14,6 @@ v1.6: EfficientDet-Lite2 float32 bundled at build, GPU delegate attempted first,
 
 
 v1.7: adaptive thirds geometry for general objects and cars: four intersections and safe center/line alternatives, projected subject frame, minimum margins, previous-target hysteresis, geometric alignment score, and existing two reticles. Vehicle bias toward lower line; large vehicles can use center horizontal placement. No semantic gaze/travel-direction inference; score is geometric, not artistic quality. Landscape remains heuristic edge guidance. Tests added; device validation pending.
+
+
+v1.8: landscape-only 48x48 RGB/luminance scene analyzer: sky/ground color and texture cues, horizon edge, left/right and top/bottom symmetry, paired diagonal edge candidates and quadrant salience; compares five composition styles with manual fallback, hysteresis, dual crosshairs, sensor level, exposure/geometry score and lens suggestions 0.6/1/3/5x constrained by zoom capability. These are heuristic scene cues, not trained semantic segmentation (no guaranteed sky/cloud/mountain/building/road/water labels or light-trail detection). Existing PRO exposure/WB recommendations retained. Added synthetic tests; Android build and device testing pending.
