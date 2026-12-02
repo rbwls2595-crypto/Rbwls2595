@@ -62,3 +62,13 @@ Default power profile LONG DRIVE; BALANCED and HIGH QUALITY selectable before re
 
 ## v2.7 Night Clean
 Camera2 FAST noise reduction requested when advertised; reported ISO/NR mode displayed. ISO-adaptive bounded noise factor in AUTO only; separate luma/chroma blending and edge gating even in low-cost filter, profile/thermal restrictions preserved. Manual Night Clean preset 15/25/70/15; LONG DRIVE remains capped. Optional post-recording editor uses Media3 Transformer, a 9-tap spatial edge-aware luma/chroma filter with adjustable strength and restrained sharpening. Original source unchanged; exports a separate MP4 with original audio retained where supported, no forced fps or resize. Export foreground-only, cancels at severe thermal status or user cancellation; copies successful export to MediaStore. Classical GPU filtering, not trained AI, no temporal optical-flow compensation. Device codec compatibility, quality and long exports not yet tested. Uploaded 4595.mp4 was not decodable in review environment.
+
+
+## v2.8 Stable Drive
+- Stability: GPU effect errors now trigger an automatic camera rebind; a second failure switches to Original mode (no app GPU effect) instead of leaving recording disabled. A recording interrupted by an effect error is finalized first, then recovered.
+- Stability: recording refuses to start with less than 1.5 GB free storage. Idle screen shows free space and an estimated remaining recording time (rough bitrate estimate, not a guarantee).
+- Usability: Back during recording no longer stops immediately; a second Back within 2 s saves and stops. REC timer (h:mm:ss) is larger and blinks red. Correction/thermal/lens diagnostics are collapsible ("상세 정보"), state persisted.
+- Quality: HIGH QUALITY profile requests Camera2 HIGH_QUALITY noise reduction and edge modes when advertised (FAST fallback) and a higher target bitrate (UHD 64 / FHD 24 / HD 12 Mbps; encoder may clamp). BALANCED and LONG DRIVE keep FAST modes and default bitrate. Real-device frame-rate check needed with HQ modes.
+- Thermal: photo-mode object detection interval adapts to thermal status (180 / 260 / 450 / 1500 ms) using a cached thermal listener instead of per-frame system calls.
+- Post-recording noise cleaner keeps the screen on during export (screen timeout previously aborted long exports) and shows progress percent.
+- Not compiled in the review environment (no Android SDK); built and verified by GitHub Actions only. Device validation pending.
