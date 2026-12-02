@@ -1,4 +1,4 @@
-# VANTA FRAME Camera AI v1.6
+# VANTA FRAME Camera AI v1.7
 Android camera with CameraX and MediaPipe vehicle detection, composition guidance, and ARCore geometry mode. Wheel candidates are detected by classical OpenCV ellipse analysis, not a trained wheel-specific model. Front/rear designation needs user input. Camera height is estimated relative to a manually selected tracked ground plane. Real-device validation is pending. APK builds using GitHub Actions on this branch.
 
 Landscape and night modes bypass vehicle detection, with a device gravity-based level and thirds grid. PRO profiles provide scene-luminance based initial ISO, shutter, WB and focus recommendations; ISO/shutter requests use Camera2 interop only when manual sensor capability is available, clamped to reported ranges. WB/focus are guidance only; actual exposure must be checked in photo EXIF. Landscape layout is supported. Debug signing may differ between CI builds; reinstall may be required. Real-device testing remains pending.
@@ -11,3 +11,6 @@ General AI mode uses existing COCO object detector for supported classes; thirds
 
 
 v1.6: EfficientDet-Lite2 float32 bundled at build, GPU delegate attempted first, CPU fallback on initialization/inference failure. GPU request does not certify all ops accelerated; no NPU-specific delegate. RAW-only DNG toggle checks CameraX supported formats and falls back to JPEG if preview/analysis/RAW stream binding fails. JPEG originals remain intact; optional night NR writes a separate single-frame edge-preserving spatially filtered image (not a neural or multi-frame denoiser). Existing grading resolution cap retained. DNG is ungraded. Device-dependent availability and real-device validation pending.
+
+
+v1.7: adaptive thirds geometry for general objects and cars: four intersections and safe center/line alternatives, projected subject frame, minimum margins, previous-target hysteresis, geometric alignment score, and existing two reticles. Vehicle bias toward lower line; large vehicles can use center horizontal placement. No semantic gaze/travel-direction inference; score is geometric, not artistic quality. Landscape remains heuristic edge guidance. Tests added; device validation pending.
