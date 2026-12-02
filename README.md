@@ -1,7 +1,2 @@
-# 퇴근길 스튜디오 Galaxy Edition
-
-Galaxy S26 Ultra용 로컬 자동 브이로그 편집 앱. GitHub Actions에서 개인 테스트용 Android APK를 빌드합니다.
-
-Android SDK 35 · JDK 17 · Gradle 8.9 · AGP 8.7.3
-
-영상 편집은 Android WebView의 코덱 및 MediaRecorder 지원에 의존하며 실기기 검증이 필요합니다.
+# VANTA FRAME Camera AI v1.1
+Android camera with CameraX and MediaPipe vehicle detection, composition guidance, and ARCore geometry mode. Wheel candidates are detected by classical OpenCV ellipse analysis, not a trained wheel-specific model. Front/rear designation needs user input. Camera height is estimated relative to a manually selected tracked ground plane. Real-device validation is pending. APK builds using GitHub Actions on this branch.
