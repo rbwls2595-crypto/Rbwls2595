@@ -24,6 +24,7 @@ final class AdaptiveVideo {
   float t=1-(float)Math.exp(-clamp(seconds,0,.8f)/.65f);
   return new Values(mix(old.bright,target.bright,t),mix(old.noise,target.noise,t),mix(old.highlight,target.highlight,t),mix(old.detail,target.detail,t),mix(old.warm,target.warm,t),mix(old.saturation,target.saturation,t),mix(old.motion,target.motion,Math.min(1,t*2)),target.scene);
  }
+ static int forecastFloor(int status,float forecast){if(status>=3)return 3;if(status>=2)return 2;if(Float.isNaN(forecast))return status>=1?1:0;if(forecast>=.9f)return 3;if(forecast>=.7f)return 2;if(forecast>=.5f||status>=1)return 1;return 0;}
  static int budget(int current,float fps,int thermal,int goodWindows){
   if(thermal>=3)return 3;
   int floor=thermal>=2?2:0;
