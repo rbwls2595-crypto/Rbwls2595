@@ -13,10 +13,10 @@ import androidx.media3.effect.GlEffect;
 @androidx.media3.common.util.UnstableApi
 final class NightVideoEffect implements GlEffect {
  volatile boolean enabled=true;
- volatile float bright=.65f, noise=.45f, highlights=.70f, detail=.25f;
+ volatile float bright=.35f, noise=.16f, highlights=.65f, detail=.30f;
  volatile float thermalScale=1f;
- volatile boolean temporal=true, auto=true;
- volatile int budget=0, thermalStatus=0;
+ volatile boolean temporal=false, auto=true;
+ volatile int budget=1, thermalStatus=0;
  volatile AdaptiveVideo.Values current=AdaptiveVideo.defaults();
  volatile float liveFps=0, submitMs=0;
  volatile String renderer="unknown";
@@ -48,9 +48,9 @@ final class NightVideoEffect implements GlEffect {
     "float dark=1.0-smoothstep(0.15,0.65,y);vec3 clean=mix(c,avg,controls.y*(0.25+0.75*dark));"+
     "if(historyMix>0.0){vec3 old=texture2D(history,uv).rgb;float delta=length(old-avg);float edge=length(c-avg);float keep=(1.0-smoothstep(0.035,0.115,delta))*(1.0-smoothstep(0.04,0.16,edge));clean=mix(clean,old,historyMix*keep*(0.35+0.65*dark));}"+
     "clean+=clamp(c-avg,vec3(-0.035),vec3(0.035))*controls.w*(1.0-0.75*dark);"+
-    "float l=lum(clean);float lift=controls.x*0.48*sqrt(max(l,0.0))*(1.0-l)*(1.0-l);"+
+    "float l=lum(clean);float lift=controls.x*0.28*l*(1.0-l)*(1.0-l);"+
     "float protect=1.0-controls.z*smoothstep(0.42,0.94,max(max(clean.r,clean.g),clean.b));"+
-    "vec3 outc=clean*(1.0+lift*protect/max(l,0.035));float white=max(max(outc.r,outc.g),outc.b);outc*=1.0-controls.z*0.10*smoothstep(0.76,1.0,white);outc*=vec3(1.0+colorTune.x,1.0,1.0-colorTune.x);outc=mix(vec3(lum(outc)),outc,colorTune.y);outc=clamp(outc,0.0,1.0);gl_FragColor=vec4(outc,src.a);}";
+    "vec3 outc=clean*(1.0+lift*protect/max(l,0.035));float white=max(max(outc.r,outc.g),outc.b);outc*=1.0-controls.z*0.10*smoothstep(0.76,1.0,white);outc*=vec3(1.0+colorTune.x,1.0,1.0-colorTune.x);outc=mix(vec3(lum(outc)),outc,colorTune.y);float ol=lum(outc);float contrast=ol+(ol-0.38)*0.10*smoothstep(0.025,0.16,ol)*(1.0-smoothstep(0.60,0.92,ol));outc*=clamp(contrast/max(ol,0.001),0.88,1.10);outc=clamp(outc,0.0,1.0);gl_FragColor=vec4(outc,src.a);}";
   Program(NightVideoEffect settings)throws VideoFrameProcessingException{
    super(false,1);this.settings=settings;
    try{gl=new GlProgram(VERT,FRAG);gl.setBufferAttribute("aPosition",QUAD,4);copy=new GlProgram(VERT,"precision mediump float; varying vec2 uv; uniform sampler2D tex; void main(){gl_FragColor=texture2D(tex,uv);}");copy.setBufferAttribute("aPosition",QUAD,4);settings.renderer=String.valueOf(GLES20.glGetString(GLES20.GL_RENDERER));}catch(GlUtil.GlException e){throw new VideoFrameProcessingException(e);}
@@ -101,18 +101,18 @@ final class NightVideoEffect implements GlEffect {
    }finally{GLES20.glBindFramebuffer(GLES20.GL_FRAMEBUFFER,fbo[0]);GLES20.glViewport(viewport[0],viewport[1],viewport[2],viewport[3]);}
   }
   @Override public void drawFrame(int inputTexId,long presentationTimeUs)throws VideoFrameProcessingException{
-   long now=System.nanoTime();int budget=settings.budget;
-   if(settings.auto&&settings.enabled&&!sampleFailed&&now>=nextSample){
-    nextSample=now+(budget==0?350000000L:budget==1?750000000L:budget==2?1500000000L:3000000000L);
+   long now=System.nanoTime();int budget=Math.max(settings.budget,settings.thermalStatus>=3?3:settings.thermalStatus>=2?2:0);boolean thermalBypass=settings.thermalStatus>=3;
+   if(!thermalBypass&&settings.auto&&settings.enabled&&!sampleFailed&&now>=nextSample){
+    nextSample=now+(budget==0?550000000L:budget==1?1000000000L:budget==2?2000000000L:4000000000L);
     try{analyze(inputTexId);}catch(GlUtil.GlException e){sampleFailed=true;disposeSample();android.util.Log.w("VantaNight","Auto analysis unavailable",e);}
    }
    float dt=lastAutoTick==0?.033f:(now-lastAutoTick)/1e9f;lastAutoTick=now;
    AdaptiveVideo.Values manual=new AdaptiveVideo.Values(settings.bright,settings.noise,settings.highlights,settings.detail,0,1,0,"수동");
-   if(settings.auto&&!sampleFailed){applied=AdaptiveVideo.smooth(applied,target,dt);}else{applied=manual;}
+   if(!thermalBypass&&settings.auto&&!sampleFailed){applied=AdaptiveVideo.smooth(applied,target,dt);}else{applied=manual;}
    AdaptiveVideo.Values v=applied;settings.current=v;
-   boolean useHistory=settings.enabled&&settings.temporal&&settings.thermalScale>=.9f&&budget==0&&historyFbo!=0;
+   boolean useHistory=!thermalBypass&&settings.enabled&&settings.temporal&&settings.thermalScale>=.9f&&budget==0&&historyFbo!=0;
    boolean valid=useHistory&&lastPts!=Long.MIN_VALUE&&presentationTimeUs>lastPts&&presentationTimeUs-lastPts<100000;
-   try{gl.use();gl.setSamplerTexIdUniform("tex",inputTexId,0);gl.setSamplerTexIdUniform("history",valid?historyTex:inputTexId,1);gl.setFloatUniform("historyMix",valid?Math.min(.42f,v.noise*.75f)*(1f-.75f*v.motion):0);gl.setFloatsUniform("stepXY",new float[]{dx,dy});float t=Math.min(settings.thermalScale,budget==0?1f:budget==1?.8f:budget==2?.55f:0f);gl.setFloatsUniform("controls",new float[]{v.bright,v.noise*t,v.highlight,v.detail*t});gl.setFloatsUniform("colorTune",new float[]{v.warm,v.saturation});gl.setFloatUniform("lowCost",budget>=3?2:budget==2?1:0);gl.setFloatUniform("active",settings.enabled?1:0);gl.bindAttributesAndUniforms();GLES20.glDrawArrays(GLES20.GL_TRIANGLE_STRIP,0,4);GlUtil.checkGlError();if(useHistory){try{saveHistory(inputTexId);lastPts=presentationTimeUs;}catch(GlUtil.GlException e){disposeHistory();android.util.Log.w("VantaNight","Temporal pass disabled",e);}}else lastPts=Long.MIN_VALUE;
+   try{gl.use();gl.setSamplerTexIdUniform("tex",inputTexId,0);gl.setSamplerTexIdUniform("history",valid?historyTex:inputTexId,1);gl.setFloatUniform("historyMix",valid?Math.min(.15f,v.noise*.45f)*(1f-.75f*v.motion):0);gl.setFloatsUniform("stepXY",new float[]{dx,dy});float t=Math.min(settings.thermalScale,budget==0?1f:budget==1?.8f:budget==2?.55f:0f);gl.setFloatsUniform("controls",new float[]{v.bright,v.noise*t,v.highlight,v.detail*t});gl.setFloatsUniform("colorTune",new float[]{v.warm,v.saturation});gl.setFloatUniform("lowCost",budget>=3?2:budget==2?1:0);gl.setFloatUniform("active",settings.enabled&&!thermalBypass?1:0);gl.bindAttributesAndUniforms();GLES20.glDrawArrays(GLES20.GL_TRIANGLE_STRIP,0,4);GlUtil.checkGlError();if(useHistory){try{saveHistory(inputTexId);lastPts=presentationTimeUs;}catch(GlUtil.GlException e){disposeHistory();android.util.Log.w("VantaNight","Temporal pass disabled",e);}}else lastPts=Long.MIN_VALUE;
     long end=System.nanoTime();if(windowStart==0)windowStart=now;frames++;submissionSum+=(end-now)/1e6;if(end-windowStart>=1000000000L){settings.liveFps=(float)(frames*1e9/(end-windowStart));settings.submitMs=(float)(submissionSum/frames);goodWindows=settings.liveFps>=29.5f&&settings.thermalStatus<2?goodWindows+1:0;int oldBudget=settings.budget;settings.budget=AdaptiveVideo.budget(oldBudget,settings.liveFps,settings.thermalStatus,goodWindows);if(oldBudget!=settings.budget)goodWindows=0;windowStart=end;frames=0;submissionSum=0;}
    }catch(GlUtil.GlException e){throw new VideoFrameProcessingException(e,presentationTimeUs);}
   }

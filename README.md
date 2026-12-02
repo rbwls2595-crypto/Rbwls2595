@@ -42,3 +42,7 @@ CameraX device video stabilization (EIS request) defaults ON, persisted per acti
 
 ## v2.4.4 – 30fps priority
 Both preview and recorder request 30–30 fps. Adaptive GPU budget steps down on sustained measured processing throughput below 28.5 fps and aggressively below 25 fps, and recovers after ten good one-second windows at >=29.5 fps. Highest budget skips spatial and temporal filtering, retains basic tone and color correction and samples less often. Existing thermal stop, EIS and resolution fallback preserved. MP4 diagnostic adds fraction of adjacent timestamps within 30–37ms. These are requests and measured processing/timestamp proxies, not guaranteed sensor or recorded 30fps; actual device validation required.
+
+
+## v2.4.5 – long recording / clear night
+30–30 fps requests remain for preview and video; actual capture cadence is not guaranteed. Start with GPU budget 1, reduce load below 29fps, restore only after 20 stable windows. Lower shadow lift, NR, temporal blending (default OFF); restrained luminance contrast, preserve color. Dim recording window to <=35% of brightness scale, restore after recording. Moderate thermal status uses cheaper processing; severe status pauses effects (GPU pass-through) and warns, with a 60s maximum consecutive severe interval; critical or higher stops and finalizes recording immediately. No OS thermal limit bypass; device may stop earlier. No user sample video provided, so tuning is code-based and needs real device A/B test.

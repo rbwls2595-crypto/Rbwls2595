@@ -8,15 +8,15 @@ final class AdaptiveVideo {
  }
  static float clamp(float x,float lo,float hi){return Math.max(lo,Math.min(hi,x));}
  static float mix(float a,float b,float t){return a+(b-a)*t;}
- static Values defaults(){return new Values(.65f,.45f,.70f,.25f,0,1,0,"분석 대기");}
+ static Values defaults(){return new Values(.35f,.16f,.65f,.30f,0,1,0,"분석 대기");}
  static Values target(float mean,float dark,float hot,float cast,float motion){
   float night=clamp((.52f-mean)/.42f,0,1);
-  float b=clamp(.10f+.68f*night+.09f*dark-.18f*hot,.08f,.85f);
-  float n=clamp(.14f+.52f*night+.08f*dark,.12f,.75f);
-  float h=clamp(.58f+hot*1.7f+dark*.14f,.58f,.94f);
-  float d=clamp(.34f-.15f*night+.04f*(1-motion),.18f,.38f);
+  float b=clamp(.05f+.37f*night+.04f*dark-.12f*hot,.03f,.46f);
+  float n=clamp(.06f+.14f*night+.04f*dark,.05f,.24f);
+  float h=clamp(.50f+hot*1.4f+dark*.08f,.50f,.85f);
+  float d=clamp(.30f-.05f*night+.05f*(1-motion),.23f,.36f);
   float warm=clamp(-cast*.22f,-.045f,.045f);
-  float sat=clamp(1.03f-.14f*night,.88f,1.03f);
+  float sat=clamp(1.03f-.06f*night,.97f,1.03f);
   String label=mean>.53f?"밝은 장면":dark>.65f&&hot<.035f?"매우 어두운 장면":hot>.065f?"강한 조명 / 역광":mean<.27f?"저조도 장면":"혼합 조명";
   return new Values(b,n,h,d,warm,sat,clamp(motion,0,1),label);
  }
@@ -26,10 +26,10 @@ final class AdaptiveVideo {
  }
  static int budget(int current,float fps,int thermal,int goodWindows){
   if(thermal>=3)return 3;
-  int floor=thermal>=2?1:0;
+  int floor=thermal>=2?2:0;
   if(fps>0&&fps<25)return Math.max(2,Math.min(3,current+1));
-  if(fps>0&&fps<28.5f)return Math.min(3,Math.max(floor,current+1));
-  if(fps>=29.5f&&goodWindows>=10)return Math.max(floor,current-1);
+  if(fps>0&&fps<29.0f)return Math.min(3,Math.max(floor,current+1));
+  if(fps>=29.5f&&goodWindows>=20)return Math.max(floor,current-1);
   if(current<floor)return floor;
   return current;
  }
