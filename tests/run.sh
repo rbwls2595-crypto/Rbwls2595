@@ -4,3 +4,6 @@ cd "$(dirname "$0")/.."
 TMP=$(mktemp -d); trap 'rm -rf "$TMP"' EXIT
 javac -d "$TMP" app/src/main/java/com/vanta/geometry/Geometry.java tests/GeometryTest.java
 java -cp "$TMP" GeometryTest
+
+javac -d "$TMP" app/src/main/java/com/vanta/camera/ProGuide.java tests/ProGuideTest.java
+java -cp "$TMP" ProGuideTest
