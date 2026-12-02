@@ -30,6 +30,8 @@ public final class Composition {
  /** Moving camera aim point, expressed relative to fixed center. Desired car center is 50% x, 56% y. */
  public static float[] carAim(float l,float t,float r,float b){return new float[]{limit((l+r)/2),limit(.5f+(t+b)/2-.56f)};}
  public static float[] horizonAim(Horizon h){return new float[]{.5f,limit(.5f+h.y-h.target)};}
+ public static float[] subjectAim(float l,float t,float r,float b){float x=(l+r)/2,y=(t+b)/2;float tx=x<.5f?1f/3:2f/3;float ty=(b-t)>.5f?.5f:1f/3;return new float[]{limit(.5f+x-tx),limit(.5f+y-ty)};}
+ public static float[] smooth(float[] previous,float[] target,float alpha){alpha=Math.max(0,Math.min(1,alpha));return new float[]{previous[0]+alpha*(target[0]-previous[0]),previous[1]+alpha*(target[1]-previous[1])};}
  public static boolean aligned(float[] a){return Math.abs(a[0]-.5f)<=.04f&&Math.abs(a[1]-.5f)<=.045f;}
  public static String aimMessage(float[] a){float dx=a[0]-.5f,dy=a[1]-.5f;if(aligned(a))return "십자선 정렬 완료";
   if(Math.abs(dx)>=Math.abs(dy))return dx<0?"왼쪽으로 조준 · 두 십자선을 맞추세요":"오른쪽으로 조준 · 두 십자선을 맞추세요";

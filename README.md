@@ -1,4 +1,4 @@
-# VANTA FRAME Camera AI v1.4
+# VANTA FRAME Camera AI v1.5
 Android camera with CameraX and MediaPipe vehicle detection, composition guidance, and ARCore geometry mode. Wheel candidates are detected by classical OpenCV ellipse analysis, not a trained wheel-specific model. Front/rear designation needs user input. Camera height is estimated relative to a manually selected tracked ground plane. Real-device validation is pending. APK builds using GitHub Actions on this branch.
 
 Landscape and night modes bypass vehicle detection, with a device gravity-based level and thirds grid. PRO profiles provide scene-luminance based initial ISO, shutter, WB and focus recommendations; ISO/shutter requests use Camera2 interop only when manual sensor capability is available, clamped to reported ranges. WB/focus are guidance only; actual exposure must be checked in photo EXIF. Landscape layout is supported. Debug signing may differ between CI builds; reinstall may be required. Real-device testing remains pending.
@@ -6,3 +6,5 @@ Landscape and night modes bypass vehicle detection, with a device gravity-based 
 Live preview composition HUD: target frames, detected vehicle rectangles, direction arrows, level and landscape horizontal edge candidate with confidence rejection. Wheel target in standard mode is manual; AR wheel detection retained. Overlay is preview-only and not baked into photos. Edge detection is heuristic, not semantic horizon recognition.
 
 Fixed central crosshair and moving recommended aim reticle: align both by pointing the camera in the indicated direction. Vehicle target retains a slightly lower composition; landscape target is inferred from horizontal edge candidates. Green indicates alignment and composition checks, not confirmed vehicle yaw. AR mode includes central reticle; standard wheel mode is manual. Preview-only.
+
+General AI mode uses existing COCO object detector for supported classes; thirds-point composition, overlapping-object preference, reticle interpolation and three consecutive aligned analysis frames. Analysis throttle 180ms objects / 110ms landscapes, actual performance device-dependent. Preview luminance histogram and 2/5 second timer. No claim of per-frame neural inference or new model.
