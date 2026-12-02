@@ -61,6 +61,60 @@ public final class Composition {
  }
  public static boolean fitsCurrent(float l,float t,float r,float b){return l>=.025f&&t>=.025f&&r<=.975f&&b<=.975f;}
  public static String targetName(Thirds a){if(a.x==.5f&&a.y==.5f)return "중앙 안전 구도";if(a.x==.5f)return a.y<.5f?"상단 삼분할선":"하단 삼분할선";if(a.y==.5f)return a.x<.5f?"좌측 삼분할선":"우측 삼분할선";return (a.y<.5f?"상단 ":"하단 ")+(a.x<.5f?"좌측":"우측")+" 교차점";}
+ public static final class Scene {
+  public final int kind; public final float x,y,tx,ty,confidence,score,lens; public final float[] aim;public final String name;
+  Scene(int k,float x,float y,float tx,float ty,float q,float lens,float light,float highlights,float roll){
+   kind=k;this.x=x;this.y=y;this.tx=tx;this.ty=ty;confidence=q;this.lens=lens;
+   aim=k==0?null:new float[]{limit(.5f+x-tx),limit(.5f+y-ty)};
+   name=new String[]{"수동 삼분할","하늘 강조","지면 강조","대칭 구도","리딩라인","여백 강조"}[k];
+   float geom=k==0?0:Math.max(0,100-240*(float)Math.hypot(x-tx,y-ty));
+   float level=Float.isFinite(roll)?Math.max(0,100-12*Math.abs(roll)):0;
+   float exp=Math.max(0,100-200*Math.max(0,highlights-.04f)-100*Math.max(0,.12f-light));
+   score=.65f*geom+.20f*level+.15f*exp;
+  }
+ }
+ private static float gray(int c){return (.2126f*((c>>16)&255)+.7152f*((c>>8)&255)+.0722f*(c&255))/255f;}
+ /** Low-resolution visual cues, not semantic class labels. Unknown scenes fall back to manual thirds. */
+ public static Scene landscape(int[][] rgb,float light,float highlights,float roll,boolean night,int previous){
+  int h=rgb.length,w=rgb[0].length;float[][] a=new float[h][w];
+  for(int y=0;y<h;y++)for(int x=0;x<w;x++)a[y][x]=gray(rgb[y][x]);
+  Horizon line=horizon(a);
+  float[] energy=new float[4];float total=0,mx=0,my=0;int blue=0,green=0,topN=0;float topEdges=0,lowEdges=0;
+  float leftRight=0,topBottom=0,contrast=0;int pairs=0;
+  for(int y=1;y<h-1;y++)for(int x=1;x<w-1;x++){
+   float e=Math.abs(a[y][x+1]-a[y][x-1])+Math.abs(a[y+1][x]-a[y-1][x]);float v=Math.max(0,e-.06f);
+   total+=v;mx+=v*(x+.5f)/w;my+=v*(y+.5f)/h;energy[(y>=h/2?2:0)+(x>=w/2?1:0)]+=v;
+   if(y<h/2){topEdges+=e;topN++;int p=rgb[y][x],rr=(p>>16)&255,gg=(p>>8)&255,bb=p&255;if((bb>rr+12&&bb>=gg-6)||(rr>bb+22&&rr>=gg&&gg>75))blue++;}else lowEdges+=e;
+   if(y>=h/2){int p=rgb[y][x],rr=(p>>16)&255,gg=(p>>8)&255,bb=p&255;if(gg>rr+9&&gg>bb+9)green++;}
+   leftRight+=Math.abs(a[y][x]-a[y][w-1-x]);topBottom+=Math.abs(a[y][x]-a[h-1-y][x]);contrast+=Math.abs(a[y][x]-light);pairs++;
+  }
+  float sky=blue/(float)Math.max(1,topN),land=green/(float)Math.max(1,topN);
+  float te=topEdges/Math.max(1,topN),be=lowEdges/Math.max(1,topN);
+  float lr=leftRight/Math.max(1,pairs),tb=topBottom/Math.max(1,pairs),con=contrast/Math.max(1,pairs);
+  float cx=total>0?mx/total:.5f,cy=total>0?my/total:.5f;
+  float maxQ=0;for(float e:energy)maxQ=Math.max(maxQ,e/Math.max(.001f,total));
+  // Find two converging diagonal edge tracks in the lower half, scanning possible vanishing x.
+  float bestRoad=0,vx=.5f;int rows=Math.max(1,h-1-h/2);
+  for(int center=2;center<w-2;center+=2){
+   float left=0,right=0;int both=0;
+   for(int y=h/2;y<h-1;y++){
+    float f=(y-h/2)/(float)rows;int xl=Math.round(center+(.08f*w-center)*f),xr=Math.round(center+(.92f*w-center)*f);
+    if(xl<1||xr>=w-1||xr-xl<3)continue;
+    float el=Math.abs(a[y][xl+1]-a[y][xl-1]),er=Math.abs(a[y][xr+1]-a[y][xr-1]);
+    left+=el;right+=er;if(el>.10f&&er>.10f)both++;
+   }
+   float value=Math.min(left,right)/rows*(both/(float)rows);if(value>bestRoad){bestRoad=value;vx=center/(float)w;}
+  }
+  float[] q=new float[6];float[] sx={.5f,.5f,.5f,cx,vx,cx},sy={.5f,.5f,.5f,cy,.5f,cy},tx={.5f,.5f,.5f,.5f,.5f,cx<.5f?1f/3:2f/3},ty={.5f,2f/3,1f/3,.5f,.5f,cy<.5f?1f/3:2f/3};
+  if(line!=null){sy[1]=sy[2]=line.y;q[1]=.45f+.35f*sky+Math.min(.15f,Math.max(0,be-te));q[2]=.45f+.2f*land+.15f*(1-sky)+Math.min(.10f,Math.max(0,te-be));if(sky>.38f)q[1]+=.15f;else if(sky<.15f)q[2]+=.06f;}
+  if(con>.10f&&total>pairs*.025f){float sym=Math.min(lr,tb);q[3]=Math.max(0,.88f-3.5f*sym);if(tb<lr){sx[3]=.5f;sy[3]=line==null?.5f:line.y;}else{sy[3]=.5f;}}
+  if(bestRoad>.045f)q[4]=Math.min(.93f,.45f+bestRoad*3.8f);
+  if(total>pairs*.015f&&maxQ>.44f)q[5]=Math.min(.89f,.45f+(maxQ-.40f)*1.3f);
+  int best=0;float quality=.56f;for(int k=1;k<q.length;k++)if(q[k]>quality){quality=q[k];best=k;}
+  if(best!=0&&previous>0&&previous<q.length&&q[previous]>.56f&&q[previous]>=quality-.09f){best=previous;quality=q[best];}
+  float lens=night||light<.22f?1f:best==5?(maxQ>.68f?5f:3f):best==1||best==4?.6f:1f;
+  return new Scene(best,sx[best],sy[best],tx[best],ty[best],best==0?0:Math.min(1,quality),lens,light,highlights,roll);
+ }
  public static float[] smooth(float[] previous,float[] target,float alpha){alpha=Math.max(0,Math.min(1,alpha));return new float[]{previous[0]+alpha*(target[0]-previous[0]),previous[1]+alpha*(target[1]-previous[1])};}
  public static boolean aligned(float[] a){return Math.abs(a[0]-.5f)<=.04f&&Math.abs(a[1]-.5f)<=.045f;}
  public static String aimMessage(float[] a){float dx=a[0]-.5f,dy=a[1]-.5f;if(aligned(a))return "십자선 정렬 완료";
