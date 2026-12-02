@@ -30,3 +30,7 @@ Building-only gradient Hough voting estimates supported near-vertical lines and 
 - Motion-gated two-frame GPU temporal filter with half-resolution raw history. Disabled at moderate thermal status or on history error. No neural video denoising or optical flow.
 - Tap video status for MP4 diagnostics: encoded dimensions, timestamp-derived mean FPS and 30fps ratio, long intervals, peak Android thermal severity, GPU renderer. GL submission time is CPU-side, not GPU execution time.
 - Galaxy S26 Ultra verification required: 1/10/30-minute clips with correction on/off; stationary and moving cars, headlights, reflections; compare frame timing, noise, ghosting and thermal status.
+
+
+## v2.4 adaptive real-time video
+Default UHD 30fps request, correction ON, AUTO ON. GPU samples 32x18 raw frames about every 350ms (slower under load); brightness, shadows, highlights, color cast and inter-sample motion drive bounded controls with per-frame exponential smoothing. This is statistics-based adaptation, not neural scene recognition; labels describe lighting only. AUTO OFF restores v2.3 manual settings. Temporal strength is reduced by global motion plus existing per-pixel gate. FPS and thermal severity select processing budgets; budget 1 disables temporal history and budget 2 uses a cheaper spatial shader. Severe thermal stop and quality binding fallback preserved. Sampling errors fall back to manual settings. Actual 4K frame rate, GPU stalls, color quality and thermal behavior still require device tests.
